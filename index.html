@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanjip Surait Mahdin | NLP and language model reliability</title>
+<meta name="description" content="Tanjip Surait Mahdin, B.Sc. in Computer Science and Engineering from BRAC University. Research on language model confidence, calibration, and efficient inference.">
+<meta property="og:title" content="Tanjip Surait Mahdin">
+<meta property="og:description" content="Research on language model confidence, calibration, and efficient inference.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1620" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --ink: #16212E;
+    --muted: #566274;
+    --line: #D9DEE6;
+    --accent: #2848C8;
+    --accent-2: #0E7C7B;
+    --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --sans: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0F1620;
+      --surface: #151E2B;
+      --ink: #E6EBF2;
+      --muted: #9AA7B8;
+      --line: #263244;
+      --accent: #8FA6FF;
+      --accent-2: #4FC3C0;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    font-optical-sizing: auto;
+  }
+  a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .skip { position: absolute; left: -999px; top: 0; background: var(--ink); color: var(--bg); padding: 0.6rem 1rem; z-index: 10; font-family: var(--sans); }
+  .skip:focus { left: 0; }
+
+  .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+
+  /* top bar */
+  .bar { border-bottom: 1px solid var(--line); font-family: var(--sans); font-size: 0.95rem; }
+  .bar .wrap { display: flex; flex-wrap: wrap; gap: 0.6rem 1.75rem; justify-content: space-between; align-items: center; padding-top: 0.9rem; padding-bottom: 0.9rem; }
+  .bar strong { font-weight: 600; }
+  .bar nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; }
+  .bar nav a { color: var(--muted); text-decoration: none; }
+  .bar nav a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* hero */
+  .hero { padding: 4.5rem 0 3.5rem; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 3.5rem; align-items: center; }
+  h1 {
+    font-weight: 500;
+    font-size: clamp(2.6rem, 6.2vw, 4.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    margin: 0 0 1.4rem;
+  }
+  .lede { font-size: 1.35rem; line-height: 1.5; max-width: 34rem; margin: 0 0 1.6rem; }
+  .facts { font-family: var(--sans); font-size: 0.97rem; color: var(--muted); margin: 0 0 1.8rem; }
+  .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font-family: var(--sans); font-size: 1rem; font-weight: 500; }
+
+  figure.rd { margin: 0; }
+  figure.rd svg { width: 100%; height: auto; display: block; }
+  figure.rd figcaption { font-family: var(--sans); font-size: 0.88rem; color: var(--muted); margin-top: 0.7rem; max-width: 30rem; line-height: 1.5; }
+  .ax { stroke: var(--muted); stroke-width: 1; fill: none; }
+  .grid { stroke: var(--line); stroke-width: 1; }
+  .tick, .lab { font-family: var(--sans); font-size: 12px; fill: var(--muted); }
+  .ideal { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; fill: none; }
+  .gap { fill: var(--accent); opacity: 0.1; }
+  .curve { stroke: var(--accent); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+  .note-ideal { fill: var(--muted); }
+  .note-model { fill: var(--accent); font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) {
+    .curve { animation: draw 2.2s cubic-bezier(.4, 0, .2, 1) 0.3s both; }
+    .dot { animation: show 0.4s ease 1.6s both; }
+    .gap { animation: show 0.8s ease 1.8s both; }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes show { from { opacity: 0; } }
+  }
+
+  /* sections */
+  section { border-top: 1px solid var(--line); padding: 3rem 0; }
+  .sec { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1rem 3rem; }
+  h2 { font-family: var(--sans); font-weight: 600; font-size: 1.05rem; margin: 0.35rem 0 0; letter-spacing: 0; }
+  .body > *:first-child { margin-top: 0; }
+  .interests { font-size: 1.5rem; line-height: 1.45; margin: 0; max-width: 40rem; }
+
+  .item { margin: 0 0 2.75rem; }
+  .item:last-child { margin-bottom: 0; }
+  h3 { font-weight: 600; font-size: 1.45rem; line-height: 1.25; margin: 0 0 0.3rem; }
+  .meta { font-family: var(--sans); font-size: 0.93rem; color: var(--muted); margin: 0 0 1rem; }
+  .item p { margin: 0 0 0.9rem; max-width: 42rem; }
+  .item ul { margin: 0 0 1rem; padding-left: 1.2rem; max-width: 42rem; }
+  .item li { margin-bottom: 0.45rem; }
+  .item li::marker { color: var(--accent-2); }
+  h4 { font-family: var(--sans); font-weight: 600; font-size: 0.95rem; margin: 1.3rem 0 0.4rem; }
+  dl.res { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1.5rem; margin: 0 0 1rem; max-width: 42rem; font-size: 1.02rem; }
+  dl.res dt { margin: 0; }
+  dl.res dd { margin: 0; font-family: var(--sans); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  dl.res div { display: contents; }
+  dl.res dt, dl.res dd { padding-bottom: 0.45rem; border-bottom: 1px solid var(--line); }
+  .small { font-family: var(--sans); font-size: 0.9rem; color: var(--muted); }
+  .status { font-family: var(--sans); font-size: 0.9rem; font-weight: 600; color: var(--accent-2); }
+
+  .row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.2rem 1.5rem; margin: 0 0 1.4rem; }
+  .row:last-child { margin-bottom: 0; }
+  .row .when { font-family: var(--sans); font-size: 0.93rem; color: var(--muted); padding-top: 0.2rem; }
+  .row p { margin: 0; max-width: 40rem; }
+  .row .t { font-weight: 600; }
+
+  dl.skills { margin: 0; display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.55rem 1.5rem; }
+  dl.skills dt { font-family: var(--sans); font-weight: 600; font-size: 0.95rem; padding-top: 0.15rem; }
+  dl.skills dd { margin: 0; }
+
+  .cite { margin: 0 0 1.4rem; padding-left: 1.2rem; text-indent: -1.2rem; max-width: 42rem; }
+  .cite em { font-style: italic; }
+  .cite .me { font-weight: 600; }
+
+  footer { border-top: 1px solid var(--line); padding: 2.2rem 0 3rem; font-family: var(--sans); font-size: 0.93rem; color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.8rem 2rem; }
+
+  @media (max-width: 52rem) {
+    .hero { padding-top: 2.8rem; }
+    .hero .wrap { grid-template-columns: 1fr; gap: 2.5rem; }
+    .sec { grid-template-columns: 1fr; gap: 0.6rem; }
+    h2 { margin-top: 0; }
+    .row, dl.skills { grid-template-columns: 1fr; gap: 0.1rem; }
+    dl.skills dd { margin-bottom: 0.7rem; }
+    body { font-size: 1.06rem; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <div class="wrap">
+    <strong>Tanjip Surait Mahdin</strong>
+    <nav aria-label="Sections">
+      <a href="#research">Research</a>
+      <a href="#publications">Publications</a>
+      <a href="#education">Education</a>
+      <a href="#experience">Experience</a>
+      <a href="#skills">Skills</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <div>
+        <h1>Tanjip Surait Mahdin</h1>
+        <p class="lede">I study when a small language model can answer on its own and when it should hand the question to a larger one. My work covers confidence estimation, calibration, and efficient inference.</p>
+        <p class="facts">B.Sc. in Computer Science and Engineering, BRAC University. Dhaka, Bangladesh. Seeking MS and research opportunities in NLP and machine learning.</p>
+        <div class="links">
+          <a href="mailto:tanjip.surait.mahdin@gmail.com">Email</a>
+          <a href="cv.pdf">CV (PDF)</a>
+          <a href="https://github.com/MaHdIn2020">GitHub</a>
+          <a href="https://www.linkedin.com/in/tanjip-surait/">LinkedIn</a>
+          <a href="https://orcid.org/0009-0001-7778-3803">ORCID</a>
+        </div>
+      </div>
+
+      <figure class="rd">
+        <svg viewBox="0 0 420 420" role="img" aria-labelledby="rd-title rd-desc">
+          <title id="rd-title">Reliability diagram</title>
+          <desc id="rd-desc">Illustration. A dashed diagonal shows perfect calibration, where confidence equals accuracy. A blue curve below the diagonal shows an overconfident model.</desc>
+          <!-- plot area: x 56..390, y 30..364 -->
+          <line class="grid" x1="56" y1="30" x2="390" y2="30"/>
+          <line class="grid" x1="56" y1="197" x2="390" y2="197"/>
+          <line class="grid" x1="223" y1="30" x2="223" y2="364"/>
+          <line class="grid" x1="390" y1="30" x2="390" y2="364"/>
+          <line class="ax" x1="56" y1="364" x2="390" y2="364"/>
+          <line class="ax" x1="56" y1="30" x2="56" y2="364"/>
+          <text class="tick" x="56" y="384" text-anchor="middle">0</text>
+          <text class="tick" x="223" y="384" text-anchor="middle">0.5</text>
+          <text class="tick" x="390" y="384" text-anchor="middle">1</text>
+          <text class="tick" x="46" y="368" text-anchor="end">0</text>
+          <text class="tick" x="46" y="201" text-anchor="end">0.5</text>
+          <text class="tick" x="46" y="34" text-anchor="end">1</text>
+          <text class="lab" x="223" y="408" text-anchor="middle">Confidence</text>
+          <text class="lab" x="14" y="197" text-anchor="middle" transform="rotate(-90 14 197)">Accuracy</text>
+
+          <polygon class="gap" points="72.7,340.6 106.1,317.2 139.5,290.5 172.9,263.8 206.3,237.1 239.7,210.4 273.1,180.3 306.5,150.2 339.9,116.8 373.3,86.8 373.3,46.7 339.9,80.1 306.5,113.5 273.1,146.9 239.7,180.3 206.3,213.7 172.9,247.1 139.5,280.5 106.1,313.9 72.7,347.3"/>
+          <line class="ideal" x1="56" y1="364" x2="390" y2="30"/>
+          <polyline class="curve" pathLength="1" points="72.7,340.6 106.1,317.2 139.5,290.5 172.9,263.8 206.3,237.1 239.7,210.4 273.1,180.3 306.5,150.2 339.9,116.8 373.3,86.8"/>
+          <g>
+            <circle class="dot" cx="72.7" cy="340.6" r="4"/>
+            <circle class="dot" cx="106.1" cy="317.2" r="4"/>
+            <circle class="dot" cx="139.5" cy="290.5" r="4"/>
+            <circle class="dot" cx="172.9" cy="263.8" r="4"/>
+            <circle class="dot" cx="206.3" cy="237.1" r="4"/>
+            <circle class="dot" cx="239.7" cy="210.4" r="4"/>
+            <circle class="dot" cx="273.1" cy="180.3" r="4"/>
+            <circle class="dot" cx="306.5" cy="150.2" r="4"/>
+            <circle class="dot" cx="339.9" cy="116.8" r="4"/>
+            <circle class="dot" cx="373.3" cy="86.8" r="4"/>
+          </g>
+          <text class="lab note-ideal" x="150" y="226" text-anchor="end" transform="rotate(-45 150 226)">Perfect calibration</text>
+          <text class="lab note-model" x="380" y="218" text-anchor="end">Overconfident model</text>
+        </svg>
+        <figcaption>Illustration, not measured data. A calibrated model sits on the dashed diagonal: when it says 80% confident, it is right 80% of the time. Closing the gap below the diagonal is what lets a small model decide when to defer.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="interests" aria-labelledby="h-interests">
+    <div class="wrap sec">
+      <h2 id="h-interests">Research interests</h2>
+      <div class="body">
+        <p class="interests">Natural Language Processing, Large Language Models, Uncertainty Quantification, Model Calibration, Efficient Inference.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="research" aria-labelledby="h-research">
+    <div class="wrap sec">
+      <h2 id="h-research">Research</h2>
+      <div class="body">
+
+        <article class="item">
+          <h3>Confidence-Governed Hybrid SLM-LLM Tutoring for Physics Education</h3>
+          <p class="meta">Undergraduate thesis, BRAC University, 2026. Supervisors: Dr. Muhammad Iqbal Hossain and Md. Fakhruddin Gazzali.</p>
+          <p>A Socratic tutor for the NCTB Class 9&ndash;10 physics curriculum (13 chapters). A local small language model, Qwen2.5-1.5B-Instruct, answers first. Answers that fail a confidence check escalate to gpt-oss-20b, and verified corrections are stored for reuse.</p>
+          <h4>My contribution</h4>
+          <ul>
+            <li>Redesigned the cascade and implemented a vector store of verified corrections with per-concept metadata that lowers confidence thresholds after escalations, adapting without retraining.</li>
+            <li>Compared full fine-tuning with LoRA, then trained the student with LoRA SFT followed by GRPO and compared base, SFT, and GRPO variants.</li>
+            <li>Implemented hybrid retrieval (FAISS, BM25) and extended confidence scoring with an NLI-based groundedness check alongside metamorphic self-consistency.</li>
+            <li>Built the active-learning loop, selected the comparison small language models, and evaluated on 1,560 queries over three rounds (1,248 adaptation, 312 held-out).</li>
+            <li>Wrote the Methodology and Results sections of the thesis.</li>
+          </ul>
+          <h4>Measurements</h4>
+          <dl class="res">
+            <div><dt>Groundedness, SLM+RAG without gating vs full cascade (n = 30)</dt><dd>0.833 vs 0.962</dd></div>
+            <div><dt>Escalation rate over three rounds, adaptation set</dt><dd>31.7% to 16.3%</dd></div>
+            <div><dt>Escalation rate over three rounds, held-out set</dt><dd>25.0% to 20.2%</dd></div>
+            <div><dt>Expected calibration error, adaptation / held-out (non-escalation as proxy for correctness)</dt><dd>0.148 / 0.161</dd></div>
+          </dl>
+          <p class="small">Recommended by the CSE Department review panel for the poster exhibition and the Undergraduate Thesis Exhibition (one of 30 projects).</p>
+          <p><a href="https://github.com/Akhlakur07/confidence-governed-hybrid-tutoring">Code on GitHub</a></p>
+        </article>
+
+        <article class="item">
+          <h3>Flood Risk Prediction Across Regions of Bangladesh Using Classical Machine Learning</h3>
+          <p class="meta">Project report, Group AIMS, Phitron AI/ML Thesis Track, 2026. Supervisor: Arif Shakil.</p>
+          <p>Published results on flood classification in Bangladesh come from random train and test splits. This project asks whether they hold when a model predicts for a division or station it has never seen.</p>
+          <h4>My contribution</h4>
+          <ul>
+            <li>Formulated six research questions on a public station-level dataset: 20,544 station-month records, 33 stations, 8 divisions, 1948&ndash;2013.</li>
+            <li>Designed Leave-One-Region-Out (LORO) and Leave-One-Station-Out (LOSO) evaluation for Logistic Regression, Random Forest, XGBoost, and LightGBM, with a minimum-30-positive rule for group-level metrics.</li>
+            <li>Constructed a Random &rarr; LOSO &rarr; LORO leakage ladder on identical rows to separate station-level memory from regional shift.</li>
+            <li>Applied paired t-tests, Wilcoxon tests, and division-cluster bootstrap intervals to account for correlated errors across stations.</li>
+            <li>Analyzed threshold tuning, Platt scaling, Saerens EM prior-shift correction, and SHAP attributions in the best and worst generalizing divisions.</li>
+            <li>Led writing of the project report and synthesis of team contributions.</li>
+          </ul>
+          <h4>Measurements</h4>
+          <dl class="res">
+            <div><dt>Mean F1 change, random 80/20 split to LORO</dt><dd>down 0.11 to 0.15</dd></div>
+          </dl>
+          <p><a href="https://github.com/MaHdIn2020/Flood-Risk-Prediction-Across-Regions-of-Bangladesh-Using-Classical-Machine-Learning">Code on GitHub</a></p>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section id="publications" aria-labelledby="h-pubs">
+    <div class="wrap sec">
+      <h2 id="h-pubs">Publications</h2>
+      <div class="body">
+        <div class="item">
+          <h4 style="margin-top:0">Manuscript under review</h4>
+          <p class="cite"><span class="me">T. S. Mahdin</span>, Md. A. R. Zowarder, I. Rahaman, Md. S. Akbar, H. Das. <em>Flood Risk Prediction Across Regions of Bangladesh Using Classical Machine Learning.</em> Submitted to the 5th International Conference on Electrical, Computer and Communication Engineering (ECCE 2027), CUET, Chattogram, 4&ndash;6 February 2027. <span class="status">Under review.</span></p>
+        </div>
+        <div class="item">
+          <h4 style="margin-top:0">Conference abstract and poster</h4>
+          <p class="cite"><span class="me">T. S. Mahdin</span>, Md. A. R. Zowarder, I. Rahaman, Md. S. Akbar, Md. M. Ahsan. <em>Confidence-Governed Hybrid SLM-LLM Tutoring.</em> Extended abstract and poster (no. 44), Abstract Book, p. 151, BRAC University Silver Jubilee Research Conference 2026, Dhaka, 14&ndash;15 November 2026. <a href="https://www.bracu.ac.bd/sites/default/files/uploads/2026/11/14/Abstract_Book_with_Messages_Revised%20(1).pdf">Abstract Book (PDF)</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="education" aria-labelledby="h-edu">
+    <div class="wrap sec">
+      <h2 id="h-edu">Education</h2>
+      <div class="body">
+        <div class="item">
+          <h3>BRAC University, Dhaka, Bangladesh</h3>
+          <p class="meta">B.Sc. in Computer Science and Engineering. CGPA 3.77/4.00. 2022 to 2026.</p>
+          <p>Relevant coursework: Artificial Intelligence (3.70/4.00), Natural Language Processing (4.00/4.00), Algorithms (4.00/4.00).</p>
+          <p>Honors: Merit-based Scholarship. Vice Chancellor&rsquo;s List in 3 of 11 semesters. Dean&rsquo;s List in 3 of 11 semesters.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience" aria-labelledby="h-exp">
+    <div class="wrap sec">
+      <h2 id="h-exp">Experience</h2>
+      <div class="body">
+        <div class="row">
+          <div class="when">September 2026 to present</div>
+          <p><span class="t">Coding Instructor, Codingal (remote).</span> Teach live online classes to K-12 students in Scratch, Python, and web development, adapting lessons to grade level.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="skills" aria-labelledby="h-skills">
+    <div class="wrap sec">
+      <h2 id="h-skills">Skills</h2>
+      <div class="body">
+        <dl class="skills">
+          <dt>Programming</dt><dd>Python, C/C++</dd>
+          <dt>ML and deep learning</dt><dd>PyTorch, Scikit-learn, XGBoost, LightGBM, TensorFlow, Keras</dd>
+          <dt>NLP and LLMs</dt><dd>Hugging Face Transformers, RAG, LoRA, FAISS, BM25, NLI, Gensim</dd>
+          <dt>Evaluation</dt><dd>ECE, SHAP, paired t-test, Wilcoxon test, bootstrap intervals</dd>
+          <dt>Data science</dt><dd>NumPy, Pandas, Matplotlib, Seaborn</dd>
+          <dt>Tools</dt><dd>Jupyter Notebook, Git, GitHub</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" aria-labelledby="h-contact">
+    <div class="wrap sec">
+      <h2 id="h-contact">Contact</h2>
+      <div class="body">
+        <p class="interests">Write to me about research, collaboration, or graduate study.</p>
+        <p><a href="mailto:tanjip.surait.mahdin@gmail.com">tanjip.surait.mahdin@gmail.com</a></p>
+        <p class="small">References available on request.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Tanjip Surait Mahdin, Dhaka, Bangladesh</span>
+    <span><a href="https://github.com/MaHdIn2020">GitHub</a> &nbsp; <a href="https://www.linkedin.com/in/tanjip-surait/">LinkedIn</a> &nbsp; <a href="https://orcid.org/0009-0001-7778-3803">ORCID</a></span>
+  </div>
+</footer>
+</body>
+</html>
